@@ -483,10 +483,10 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
                 tbody.innerHTML = '';
                 
                 if (data.success && data.borrows.length > 0) {
-                    document.getElementById('myBorrowCount').textContent = data.borrows.length;
+                    document.getElementById('myBorrowCount').textContent = data.active_count || 0;
                     data.borrows.forEach(borrow => {
-                        const isOverdue = borrow.status === 'borrowed' && new Date(borrow.due_date) < new Date();
-                        const isNearDue = borrow.status === 'borrowed' && new Date(borrow.due_date) < new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+                        const isOverdue = borrow.status == 1 && new Date(borrow.due_date) < new Date();
+                        const isNearDue = borrow.status == 1 && new Date(borrow.due_date) < new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
                         
                         const row = document.createElement('tr');
                         row.className = isOverdue ? 'overdue-row' : '';
@@ -495,13 +495,12 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
                             <td>${borrow.location}</td>
                             <td>${borrow.borrow_date}</td>
                             <td class="${isOverdue ? 'overdue-text' : isNearDue ? 'near-due-text' : ''}">${borrow.due_date}${isOverdue ? ' (已逾期)' : isNearDue ? ' (即将到期)' : ''}</td>
-                            <td><span class="status-tag status-${borrow.status}">${borrow.status === 'borrowed' ? '借阅中' : '已归还'}</span></td>
+                            <td><span class="status-tag status-${borrow.status}">${borrow.status == 1 ? '借阅中' : '已归还'}</span></td>
                             <td>
-                                ${borrow.status === 'borrowed' && borrow.renew_count < 2 ? 
-                                    `<button class="action-btn renew" onclick="openRenewModal(${borrow.id}, '${borrow.book_title}')"><i class="fas fa-redo"></i> 续借(${borrow.renew_count}/2)</button>` : 
-                                    borrow.status === 'borrowed' ? 
-                                    '<span style="color: #999;">已达续借上限</span>' : 
-                                    '<span style="color: #999;">已归还</span>'}
+                                ${borrow.status == 1 ? `
+                                    ${borrow.renew_count < 2 ? `<button class="action-btn renew" onclick="openRenewModal(${borrow.id}, '${borrow.book_title}')"><i class="fas fa-redo"></i> 续借(${borrow.renew_count}/2)</button>` : ''}
+                                    <button class="action-btn return-btn" onclick="openReturnModal(${borrow.id}, '${borrow.book_title}')"><i class="fas fa-undo"></i> 归还</button>
+                                ` : '<span style="color: #999;">已归还</span>'}
                             </td>
                         `;
                         tbody.appendChild(row);
@@ -530,11 +529,11 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
                         const row = document.createElement('tr');
                         row.innerHTML = `
                             <td>${reservation.book_title}</td>
-                            <td>${reservation.created_at}</td>
+                            <td>${reservation.reserve_date || reservation.created_at}</td>
                             <td>第 ${reservation.queue_position} 位</td>
                             <td><span class="status-tag status-${reservation.status}">${getStatusText(reservation.status)}</span></td>
                             <td>
-                                ${reservation.status === 'pending' ? 
+                                ${reservation.status == 1 ? 
                                     `<button class="action-btn cancel" onclick="cancelReservation(${reservation.id})"><i class="fas fa-times"></i> 取消预约</button>` : 
                                     '<span style="color: #999;">无操作</span>'}
                             </td>
@@ -553,10 +552,10 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
 
         function getStatusText(status) {
             const statusMap = {
-                'pending': '排队中',
-                'approved': '已通过',
-                'cancelled': '已取消',
-                'completed': '已完成'
+                1: '排队中',
+                2: '已借阅',
+                3: '已通知',
+                4: '已取消'
             };
             return statusMap[status] || status;
         }
@@ -768,6 +767,39 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
             });
         }
 
+        function openReturnModal(borrowId, bookTitle) {
+            showCommonModal('确认归还', `确定要归还 "<strong>${bookTitle}</strong>" 吗？`, [
+                { text: '确认归还', class: 'submit', action: () => confirmReturn(borrowId) },
+                { text: '取消', class: 'cancel', action: closeCommonModal }
+            ]);
+        }
+
+        function confirmReturn(borrowId) {
+            showLoading();
+            fetch('api/return_book.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${borrowId}`
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                closeCommonModal();
+                if (data.success) {
+                    showToast('归还成功！', 'success');
+                    loadBorrows();
+                    searchBooks(currentPage);
+                } else {
+                    showToast(data.message || '归还失败', 'error');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                closeCommonModal();
+                showToast('归还失败，请稍后重试', 'error');
+            });
+        }
+
         function cancelReservation(reservationId) {
             showCommonModal('取消预约', '确定要取消这个预约吗？', [
                 { text: '确认取消', class: 'submit', action: () => confirmCancelReservation(reservationId) },
@@ -835,11 +867,17 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
         function showCommonModal(title, content, buttons) {
             document.getElementById('modalTitle').innerHTML = title;
             document.getElementById('modalContent').innerHTML = content;
-            let buttonsHtml = '';
+            const buttonsContainer = document.getElementById('modalButtons');
+            buttonsContainer.innerHTML = '';
+            
             buttons.forEach(btn => {
-                buttonsHtml += `<button class="${btn.class}" onclick="${btn.action.name ? btn.action.name + '()' : btn.action.toString().match(/\{([^}]+)\}/)[1].trim()}">${btn.text}</button>`;
+                const button = document.createElement('button');
+                button.className = btn.class;
+                button.textContent = btn.text;
+                button.addEventListener('click', btn.action);
+                buttonsContainer.appendChild(button);
             });
-            document.getElementById('modalButtons').innerHTML = buttonsHtml;
+            
             document.getElementById('commonModal').classList.add('active');
         }
 

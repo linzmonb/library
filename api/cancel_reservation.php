@@ -2,6 +2,8 @@
 session_start();
 require_once '../db_config.php';
 
+header('Content-Type: application/json; charset=UTF-8');
+
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => '请先登录']);
     exit();
@@ -19,9 +21,9 @@ try {
     $conn->beginTransaction();
     
     // 检查预约是否属于当前用户
-    $stmt = $conn->prepare("SELECT book_id FROM reservations WHERE id = :id AND user_id = :user_id AND status = 'pending'");
+    $stmt = $conn->prepare("SELECT book_id FROM reservation_records WHERE id = :id AND reader_id = :reader_id AND status = 1");
     $stmt->bindParam(':id', $reservation_id);
-    $stmt->bindParam(':user_id', $user_id);
+    $stmt->bindParam(':reader_id', $user_id);
     $stmt->execute();
     
     if ($stmt->rowCount() == 0) {
@@ -29,16 +31,8 @@ try {
         exit();
     }
     
-    $book_id = $stmt->fetch(PDO::FETCH_ASSOC)['book_id'];
-    
-    // 更新预约状态为取消
-    $stmt = $conn->prepare("UPDATE reservations SET status = 'cancelled' WHERE id = :id");
-    $stmt->bindParam(':id', $reservation_id);
-    $stmt->execute();
-    
-    // 更新其他预约的排队位置
-    $stmt = $conn->prepare("UPDATE reservations SET queue_position = queue_position - 1 WHERE book_id = :book_id AND status = 'pending' AND queue_position > (SELECT queue_position FROM reservations WHERE id = :id)");
-    $stmt->bindParam(':book_id', $book_id);
+    // 更新预约状态为取消（状态4=已取消）
+    $stmt = $conn->prepare("UPDATE reservation_records SET status = 4 WHERE id = :id");
     $stmt->bindParam(':id', $reservation_id);
     $stmt->execute();
     

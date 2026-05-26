@@ -214,9 +214,9 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'admin') {
                             <td>${borrow.username}</td>
                             <td>${borrow.borrow_date}</td>
                             <td>${borrow.due_date}</td>
-                            <td>${borrow.status === 'borrowed' ? '借阅中' : '已归还'}</td>
+                            <td>${borrow.status == 1 ? '借阅中' : '已归还'}</td>
                             <td>
-                                ${borrow.status === 'borrowed' ? 
+                                ${borrow.status == 1 ? 
                                     `<button class="action-btn return" onclick="returnBook(${borrow.id})">归还</button>` : 
                                     '<span style="color: #999;">已归还</span>'}
                             </td>

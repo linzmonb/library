@@ -22,7 +22,7 @@ $offset = ($page - 1) * $limit;
 
 try {
     // 构建查询条件
-    $sql = "SELECT * FROM books WHERE 1=1";
+    $sql = "SELECT * FROM books WHERE status = 1";
     $params = [];
     
     if (!empty($keyword)) {
@@ -36,8 +36,11 @@ try {
     }
     
     if (!empty($status)) {
-        $sql .= " AND status = :status";
-        $params[':status'] = $status;
+        if ($status == 'available') {
+            $sql .= " AND available > 0";
+        } else if ($status == 'borrowed') {
+            $sql .= " AND available = 0";
+        }
     }
     
     if (!empty($year)) {
@@ -68,8 +71,13 @@ try {
     $stmt->execute();
     $books = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
+    // 转换状态字段为前端需要的格式
+    foreach ($books as &$book) {
+        $book['status'] = $book['available'] > 0 ? 'available' : 'borrowed';
+    }
+    
     // 获取统计信息
-    $stats_stmt = $conn->query("SELECT COUNT(*) as total, SUM(CASE WHEN status = 'available' THEN 1 ELSE 0 END) as available, SUM(CASE WHEN status = 'borrowed' THEN 1 ELSE 0 END) as borrowed FROM books");
+    $stats_stmt = $conn->query("SELECT COUNT(*) as total, SUM(available > 0) as available, SUM(available = 0) as borrowed FROM books WHERE status = 1");
     $stats = $stats_stmt->fetch(PDO::FETCH_ASSOC);
     
     echo json_encode(['success' => true, 'books' => $books, 'total' => $total, 'stats' => $stats]);

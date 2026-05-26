@@ -957,10 +957,44 @@ table tr.overdue-row:hover td {
     border: 1px solid rgba(253, 186, 116, 0.3);
 }
 
+.action-btn.return-btn {
+    background: rgba(59, 130, 246, 0.12);
+    color: #2563eb;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.action-btn.return-btn:hover {
+    background: rgba(59, 130, 246, 0.18);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+}
+
 .action-btn.cancel {
     background: rgba(239, 68, 68, 0.12);
     color: #dc2626;
     border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.action-btn.loading {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.action-btn.loading::after {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 0.6s linear infinite;
 }
 
 /* ========================================

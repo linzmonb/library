@@ -10,8 +10,8 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 
 try {
-    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM notifications WHERE user_id = :user_id AND is_read = FALSE");
-    $stmt->bindParam(':user_id', $user_id);
+    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM notifications WHERE reader_id = :reader_id AND is_read = FALSE");
+    $stmt->bindParam(':reader_id', $user_id);
     $stmt->execute();
     
     $result = $stmt->fetch(PDO::FETCH_ASSOC);

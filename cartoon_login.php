@@ -117,8 +117,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 header('Content-Type: text/html; charset=UTF-8');
 
-$readerAccount = 'reader / lzmnb';
-$adminAccount = 'admin / adminnb666';
+$readerAccount = 'reader / 123456';
+$adminAccount = 'admin / 123456';
 
 try {
     require_once 'db_config.php';
@@ -127,14 +127,14 @@ try {
     $stmt->execute();
     if ($stmt->rowCount() > 0) {
         $reader = $stmt->fetch(PDO::FETCH_ASSOC);
-        $readerAccount = $reader['username'] . ' / lzmnb';
+        $readerAccount = $reader['username'] . ' / 123456';
     }
     
     $stmt = $conn->prepare("SELECT username FROM admins WHERE status = 1 ORDER BY id ASC LIMIT 1");
     $stmt->execute();
     if ($stmt->rowCount() > 0) {
         $admin = $stmt->fetch(PDO::FETCH_ASSOC);
-        $adminAccount = $admin['username'] . ' / adminnb666';
+        $adminAccount = $admin['username'] . ' / 123456';
     }
 } catch(PDOException $e) {
 }
@@ -545,24 +545,39 @@ try {
             
             eyes.forEach(function(eye) {
                 const eyeRect = eye.getBoundingClientRect();
-                const eyeCenterX = eyeRect.left + eyeRect.width / 2;
-                const eyeCenterY = eyeRect.top + eyeRect.height / 2;
+                const eyeWidth = eyeRect.width;
+                const eyeHeight = eyeRect.height;
+                const eyeCenterX = eyeRect.left + eyeWidth / 2;
+                const eyeCenterY = eyeRect.top + eyeHeight / 2;
+                
+                const pupil = eye.querySelector('.pupil');
+                if (!pupil) return;
+                
+                const pupilRect = pupil.getBoundingClientRect();
+                const pupilWidth = pupilRect.width;
+                const pupilHeight = pupilRect.height;
+                
+                const maxMoveX = (eyeWidth - pupilWidth) / 2;
+                const maxMoveY = (eyeHeight - pupilHeight) / 2;
                 
                 const deltaX = mouseX - eyeCenterX;
                 const deltaY = mouseY - eyeCenterY;
                 
                 const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-                const maxDistance = 8;
-                const limitedDistance = Math.min(distance, maxDistance);
                 
-                const angle = Math.atan2(deltaY, deltaX);
-                const offsetX = Math.cos(angle) * limitedDistance;
-                const offsetY = Math.sin(angle) * limitedDistance;
-                
-                const pupil = eye.querySelector('.pupil');
-                if (pupil) {
-                    pupil.style.transform = 'translate(' + offsetX + 'px, ' + offsetY + 'px)';
+                let offsetX, offsetY;
+                if (distance > 0) {
+                    offsetX = (deltaX / distance) * maxMoveX;
+                    offsetY = (deltaY / distance) * maxMoveY;
+                } else {
+                    offsetX = 0;
+                    offsetY = 0;
                 }
+                
+                offsetX = Math.max(-maxMoveX, Math.min(maxMoveX, offsetX));
+                offsetY = Math.max(-maxMoveY, Math.min(maxMoveY, offsetY));
+                
+                pupil.style.transform = 'translate(calc(-50% + ' + offsetX + 'px), calc(-50% + ' + offsetY + 'px))';
             });
             
             characters.forEach(function(char) {
