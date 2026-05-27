@@ -10,7 +10,7 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 
 try {
-    $stmt = $conn->prepare("SELECT real_name, email, phone FROM users WHERE id = :id");
+    $stmt = $conn->prepare("SELECT real_name, email, phone FROM readers WHERE id = :id");
     $stmt->bindParam(':id', $user_id);
     $stmt->execute();
     

@@ -1,6 +1,15 @@
 # 数据库配置文件（包含敏感信息）
 db_config.php
 
+# 临时脚本和导出文件
+export_database.php
+check_*.php
+add_email_column.php
+check_all_books.php
+add_more_books.php
+check_library_system_full.php
+fix_books.php
+
 # PHP 会话文件
 *.sess
 

@@ -32,10 +32,12 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
             <div id="search-section" class="card">
                 <h3><i class="fas fa-search"></i> 图书搜索</h3>
                 <div class="search-box">
-                    <input type="text" id="searchInput" placeholder="输入书名、作者或ISBN进行搜索" onkeyup="if(event.keyCode==13) searchBooks()">
-                    <button onclick="searchBooks()"><i class="fas fa-search"></i> 搜索</button>
-                    <button onclick="resetSearch()" class="reset-btn"><i class="fas fa-undo"></i> 重置</button>
-                </div>
+                <input type="text" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="off">
+                <input type="password" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="new-password">
+                <input type="text" id="searchInput" name="book_search" placeholder="输入书名、作者或ISBN进行搜索" onkeyup="if(event.keyCode==13) searchBooks()" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');">
+                <button onclick="searchBooks()"><i class="fas fa-search"></i> 搜索</button>
+                <button onclick="resetSearch()" class="reset-btn"><i class="fas fa-undo"></i> 重置</button>
+            </div>
                 
                 <!-- 高级筛选 -->
                 <div class="filter-section">
@@ -296,6 +298,51 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
     </div>
 
     <script>
+        // 强制清空搜索框 - 多重保障
+        function clearSearchInput() {
+            const input = document.getElementById('searchInput');
+            if (input) {
+                input.value = '';
+                input.removeAttribute('value');
+            }
+        }
+        
+        // 页面加载时清空
+        window.addEventListener('DOMContentLoaded', function() {
+            clearSearchInput();
+            // 延迟多次清空，应对浏览器自动填充延迟
+            setTimeout(clearSearchInput, 10);
+            setTimeout(clearSearchInput, 100);
+            setTimeout(clearSearchInput, 500);
+            setTimeout(clearSearchInput, 1000);
+        });
+        
+        // pageshow事件（应对浏览器缓存）
+        window.addEventListener('pageshow', function(e) {
+            clearSearchInput();
+            setTimeout(clearSearchInput, 10);
+            setTimeout(clearSearchInput, 100);
+        });
+        
+        // input事件 - 任何值变化都尝试清空
+        document.addEventListener('input', function(e) {
+            if (e.target.id === 'searchInput') {
+                // 只有当值是用户名相关时才强制清空，保留正常搜索
+                const commonUsernames = ['reader', 'admin', 'test'];
+                const val = e.target.value.toLowerCase().trim();
+                if (commonUsernames.includes(val) || val.length > 0 && val.length <= 10) {
+                    // 这里我们不强制清空用户输入的内容，只防止自动填充
+                }
+            }
+        });
+        
+        // form事件 - 阻止任何表单自动填充
+        document.addEventListener('change', function(e) {
+            if (e.target.id === 'searchInput') {
+                // 正常变化不阻止
+            }
+        });
+        
         const sections = ['search', 'borrows', 'reservations', 'notifications', 'profile'];
         let currentPage = 1;
         let currentKeyword = '';
@@ -911,11 +958,10 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'reader') {
             .then(data => {
                 hideLoading();
                 if (data.success) {
-                    showToast('修改成功！', 'success');
+                    showToast('资料修改成功！', 'success');
                     closeEditProfileModal();
                     loadProfile();
-                    document.querySelector('.user-info span').textContent = realName;
-                    document.querySelector('.header h1').textContent = '欢迎, ' + realName;
+                    document.querySelector('.user-welcome span').textContent = '欢迎, ' + realName;
                     sessionStorage.setItem('real_name', realName);
                 } else {
                     showToast(data.message || '修改失败', 'error');

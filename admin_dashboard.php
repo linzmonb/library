@@ -59,10 +59,12 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'admin') {
             <div id="books-section" class="card" style="display: none;">
                 <h3>图书管理</h3>
                 <div class="search-box">
-                    <input type="text" id="bookSearchInput" placeholder="搜索图书">
-                    <button onclick="searchBooksAdmin()">搜索</button>
-                    <button onclick="openAddBookModal()" style="background: #4ecdc4;">添加图书</button>
-                </div>
+                <input type="text" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="off">
+                <input type="password" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="new-password">
+                <input type="text" id="bookSearchInput" name="admin_book_search" placeholder="搜索图书" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');">
+                <button onclick="searchBooksAdmin()">搜索</button>
+                <button onclick="openAddBookModal()" style="background: #4ecdc4;">添加图书</button>
+            </div>
                 <table>
                     <thead>
                         <tr>
@@ -83,9 +85,11 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'admin') {
             <div id="borrow-management-section" class="card" style="display: none;">
                 <h3>借还管理</h3>
                 <div class="search-box">
-                    <input type="text" id="borrowSearchInput" placeholder="搜索借阅记录">
-                    <button onclick="searchBorrows()">搜索</button>
-                </div>
+                <input type="text" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="off">
+                <input type="password" style="position:absolute;left:-9999px;" tabindex="-1" autocomplete="new-password">
+                <input type="text" id="borrowSearchInput" name="borrow_record_search" placeholder="搜索借阅记录" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');">
+                <button onclick="searchBorrows()">搜索</button>
+            </div>
                 <table>
                     <thead>
                         <tr>
@@ -133,6 +137,42 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] != 'admin') {
     </div>
 
     <script>
+        // 强制清空所有搜索框 - 多重保障
+        function clearAllSearchInputs() {
+            const bookSearchInput = document.getElementById('bookSearchInput');
+            const borrowSearchInput = document.getElementById('borrowSearchInput');
+            if (bookSearchInput) {
+                bookSearchInput.value = '';
+                bookSearchInput.removeAttribute('value');
+            }
+            if (borrowSearchInput) {
+                borrowSearchInput.value = '';
+                borrowSearchInput.removeAttribute('value');
+            }
+        }
+        
+        // 页面加载时清空
+        window.addEventListener('DOMContentLoaded', function() {
+            clearAllSearchInputs();
+            // 延迟多次清空，应对浏览器自动填充延迟
+            setTimeout(clearAllSearchInputs, 10);
+            setTimeout(clearAllSearchInputs, 100);
+            setTimeout(clearAllSearchInputs, 500);
+            setTimeout(clearAllSearchInputs, 1000);
+        });
+        
+        // pageshow事件（应对浏览器缓存）
+        window.addEventListener('pageshow', function(e) {
+            clearAllSearchInputs();
+            setTimeout(clearAllSearchInputs, 10);
+            setTimeout(clearAllSearchInputs, 100);
+        });
+        
+        // input事件监听
+        document.addEventListener('input', function(e) {
+            // 正常输入不阻止
+        });
+        
         const sections = ['stats', 'books', 'borrow-management'];
         
         document.querySelectorAll('.sidebar nav ul li a').forEach(link => {
